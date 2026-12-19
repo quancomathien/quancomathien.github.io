@@ -117,6 +117,9 @@ tr.sel td{background:var(--soft);font-weight:700}
 #tab-orders.busy .order,#tab-orders.busy .empty{opacity:.35;transition:opacity .15s}
 .name-warn{grid-column:1/-1;flex-basis:100%;color:#c2410c;font-size:13px;font-weight:600;margin-top:4px}
 .name-warn[hidden]{display:none}
+.order .dl{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.order .dl .dp{flex:none;text-align:right;font-weight:500;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.order .dl .dp b{color:var(--ink);font-weight:700}
 </style>
 </head>
 <body>
@@ -254,11 +257,24 @@ tr.sel td{background:var(--soft);font-weight:700}
   function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
   function vnd(n) { return money(n) + ' ₫'; }
   function dishName(line) { return line.replace(/\s+—\s+.*$/, ''); }
-  function dishHtml(text) {
-    return String(text || '').split('\n').map(function (line) {
-      var i = line.indexOf(' — ');
-      return i < 0 ? esc(line) : esc(line.slice(0, i)) + '<span class="inote">' + esc(line.slice(i + 3)) + '</span>';
-    }).join('<br>');
+  // Hiện giá từng món theo thực đơn. Chỉ hiện khi cộng lại khớp tổng tiền đơn
+  // (nếu giá đã đổi sau khi khách đặt thì ẩn giá để khỏi sai).
+  function dishHtml(text, total) {
+    var price = {};
+    ((S && S.dishes) || []).forEach(function (d) { price[d.name] = d.price; });
+    var rows = String(text || '').split('\n').filter(function (l) { return l.trim(); }).map(function (line) {
+      var i = line.indexOf(' — '), main = i < 0 ? line : line.slice(0, i), note = i < 0 ? '' : line.slice(i + 3);
+      var m = /^(\d+)\s*×\s*(.+)$/.exec(main.trim());
+      return { main: main, note: note, qty: m ? Number(m[1]) : 0, unit: m ? price[m[2].trim()] : undefined };
+    });
+    var sum = rows.reduce(function (a, r) { return a + (r.unit || 0) * r.qty; }, 0);
+    var show = rows.every(function (r) { return r.unit > 0; }) && sum === Number(total);
+    return rows.map(function (r) {
+      var left = esc(r.main) + (r.note ? '<span class="inote">' + esc(r.note) + '</span>' : '');
+      if (!show) return '<div class="dl"><span>' + left + '</span></div>';
+      var right = r.qty > 1 ? money(r.unit) + ' × ' + r.qty + ' = <b>' + money(r.unit * r.qty) + ' ₫</b>' : '<b>' + money(r.unit) + ' ₫</b>';
+      return '<div class="dl"><span>' + left + '</span><span class="dp">' + right + '</span></div>';
+    }).join('');
   }
   function toast(msg, err) {
     var t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false;
@@ -416,7 +432,7 @@ tr.sel td{background:var(--soft);font-weight:700}
       var done = o.paid && o.delivered;
       return '<div class="order' + (done ? ' done' : '') + '" data-id="' + esc(o.id) + '">' +
         '<div class="top"><span class="name"><span class="num">#' + esc(String(o.id).split('-').pop()) + '</span>' + esc(o.customer) + (done ? '<span class="badge">✓ Hoàn thành</span>' : '') + '</span><span class="id">' + esc(o.id) + (o.sentAt ? ' · ' + esc(o.sentAt) : '') + '</span></div>' +
-        '<div class="dishes">' + dishHtml(o.dishes) + '</div>' +
+        '<div class="dishes">' + dishHtml(o.dishes, o.total) + '</div>' +
         (o.note ? '<div class="note"><b class="note-t">📝 Ghi chú</b>' + esc(o.note) + '</div>' : '') +
         '<div class="row"><span class="grow money">' + money(o.total) + ' ₫ · ' + esc(o.method) + '</span></div>' +
         (o.contact ? '<div class="links" style="margin-top:6px"><a href="tel:' + phone + '">📞 ' + phone + '</a><a href="https://zalo.me/' + phone + '" target="_blank" rel="noopener">Zalo</a></div>' : '') +
