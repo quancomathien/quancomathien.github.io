@@ -111,6 +111,7 @@ tr.sel td{background:var(--soft);font-weight:700}
 .login .hint{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px}
 .who{margin-top:4px;font-size:12px;color:rgba(255,255,255,.9)}
 .who button{border:0;background:none;color:#fff;text-decoration:underline;font-weight:600;font-size:12px;padding:0 0 0 6px;cursor:pointer}
+.note-t{display:block;margin-bottom:2px;font-size:12px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#a16207}
 </style>
 </head>
 <body>
@@ -387,7 +388,7 @@ tr.sel td{background:var(--soft);font-weight:700}
       return '<div class="order' + (done ? ' done' : '') + '" data-id="' + esc(o.id) + '">' +
         '<div class="top"><span class="name">' + esc(o.customer) + (done ? '<span class="badge">✓ Hoàn thành</span>' : '') + '</span><span class="id">' + esc(o.id) + (o.sentAt ? ' · ' + esc(o.sentAt) : '') + '</span></div>' +
         '<div class="dishes">' + dishHtml(o.dishes) + '</div>' +
-        (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
+        (o.note ? '<div class="note"><b class="note-t">📝 Ghi chú</b>' + esc(o.note) + '</div>' : '') +
         '<div class="row"><span class="grow money">' + money(o.total) + ' ₫ · ' + esc(o.method) + '</span></div>' +
         (o.contact ? '<div class="links" style="margin-top:6px"><a href="tel:' + phone + '">📞 ' + phone + '</a><a href="https://zalo.me/' + phone + '" target="_blank" rel="noopener">Zalo</a></div>' : '') +
         '<div class="flags"><button class="flag" data-flag="paid" aria-pressed="' + o.paid + '">' + (o.paid ? '✓ Đã thu' : 'Chưa thu') + '</button>' +
