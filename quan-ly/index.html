@@ -348,8 +348,11 @@ tr.sel td{background:var(--soft);font-weight:700}
     want = target;
     if (target && cache[target] && S && target !== S.day) { apply(cache[target]); quiet = true; }
     else if (target && S && target !== S.day) { busyDay(target); }
+    var gen = writeGen;
     call('adminLoad', [target], function (snap) {
+      overlay(snap);
       cache[snap.day] = snap;
+      if (gen !== writeGen || Object.keys(pend).length) { if (!quiet) $('loading').hidden = true; return; } // dữ liệu cũ hơn lần bấm vừa rồi
       if (!target || want === target || want === snap.day) { apply(snap); if (!quiet) $('loading').hidden = true; }
       if (!prefetched) { prefetched = true; prefetch(); }
     }, function (e) {
@@ -358,11 +361,18 @@ tr.sel td{background:var(--soft);font-weight:700}
     });
   }
   var prefetched = false;
+  // Lần bấm Đã thu / Đã giao đang gửi: giữ trên màn hình cho tới khi Google lưu xong.
+  var pend = {}, writeGen = 0;
+  function overlay(snap) {
+    (snap.orders || []).forEach(function (o) {
+      ['paid', 'delivered'].forEach(function (f) { var k = o.id + '|' + f; if (k in pend) o[f] = pend[k]; });
+    });
+  }
   function prefetch() {
     if (!S) return;
     [S.today, S.tomorrow].forEach(function (k) {
       if (k === S.day) return;
-      call('adminLoad', [k], function (snap) { cache[snap.day] = snap; }, function () {});
+      call('adminLoad', [k], function (snap) { overlay(snap); cache[snap.day] = snap; }, function () {});
     });
   }
   function busyDay(target) {
@@ -445,9 +455,15 @@ tr.sel td{background:var(--soft);font-weight:700}
     var b = e.target.closest('[data-flag]'); if (!b) return;
     var card = b.closest('[data-id]'), id = card.getAttribute('data-id'), field = b.getAttribute('data-flag');
     var o = S.orders.filter(function (x) { return x.id === id; })[0]; if (!o) return;
-    var next = !o[field];
-    o[field] = next; renderOrders(); // đổi ngay trên màn hình, lỗi thì trả lại
-    call('adminSetOrderFlag', [id, field, next], function () { load(day, true); }, function () { o[field] = !next; renderOrders(); });
+    var next = !o[field], k = id + '|' + field;
+    o[field] = next; pend[k] = next; writeGen++; renderOrders(); // đổi ngay trên màn hình, lỗi thì trả lại
+    call('adminSetOrderFlag', [id, field, next], function () {
+      if (pend[k] === next) delete pend[k];
+      writeGen++; if (!Object.keys(pend).length) load(day, true);
+    }, function () {
+      if (pend[k] === next) delete pend[k];
+      writeGen++; o[field] = !next; renderOrders();
+    });
   });
 
   $('day-chips').addEventListener('click', function (e) {
