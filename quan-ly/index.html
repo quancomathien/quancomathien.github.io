@@ -83,6 +83,13 @@ h2{font-size:17px;margin:4px 2px 10px;font-weight:800}
 .dish .tools{display:flex;gap:4px}
 .icon{border:1.5px solid var(--line);background:#fff;border-radius:10px;width:36px;height:38px;font-weight:700}
 .dish .sub{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.cat-box{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px 12px;margin-bottom:12px;background:#fffdfa}
+.cat-head{display:flex;gap:8px;align-items:center;padding-bottom:8px;border-bottom:2px solid var(--line)}
+.cat-head input{flex:1;min-width:0;border:1.5px solid transparent;border-radius:10px;padding:8px 8px;font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:.03em;color:var(--accent-dark,#c2410c);background:transparent}
+.cat-head input:focus{border-color:var(--line);background:#fff;outline:none}
+.cat-head .count{color:#8a7f76;font-size:13px;white-space:nowrap}
+.cat-box .add-in{margin-top:8px;padding:10px;font-size:15px;border-style:dashed}
+.move-cat{margin-left:auto;border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;font-size:13px;max-width:48%}
 .switch{position:relative;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
 .switch input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:#d9d1c9;position:relative;margin:0;transition:background .15s;flex:none}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
@@ -170,7 +177,7 @@ tr.sel td{background:var(--soft);font-weight:700}
     <div class="card">
       <h2>Món và giá</h2>
       <div id="dish-list"></div>
-      <button class="btn ghost" id="add-dish" style="margin-top:10px">+ Thêm món</button>
+      <button class="btn ghost" id="add-cat" style="margin-top:2px">+ Thêm đầu mục</button>
     </div>
     <button class="btn" id="save-menu" disabled>Lưu thực đơn</button>
     <p class="muted" style="margin:10px 4px">Lưu xong, bấm <b>Menu đã sẵn sàng</b> ở trên để mở link cho khách.</p>
@@ -482,21 +489,36 @@ tr.sel td{background:var(--soft);font-weight:700}
   $('pick-day').addEventListener('change', function () { if (this.value) load(keyOf(this.value)); });
 
   /* ---------- THỰC ĐƠN ---------- */
-  var draft = [];
+  var draft = [], cats = [];
+  var DEFAULT_CATS = ['Menu chính', 'Ăn kèm', 'Giải khát'];
   function renderMenu() {
-    draft = S.dishes.map(function (d) { return { name: d.name, price: d.price, active: d.active }; });
+    cats = ((S.categories && S.categories.length) ? S.categories : DEFAULT_CATS).slice();
+    draft = S.dishes.map(function (d) { var ci = cats.indexOf(d.category); return { name: d.name, price: d.price, active: d.active, ci: ci < 0 ? 0 : ci }; });
     drawDishes();
   }
+  function catOptions(sel) {
+    return cats.map(function (c, k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + esc(c || ('Mục ' + (k + 1))) + '</option>'; }).join('');
+  }
+  function dishRow(d, i) {
+    return '<div class="dish" data-i="' + i + '">' +
+      '<input type="text" data-k="name" value="' + esc(d.name) + '" placeholder="Tên món" maxlength="50">' +
+      '<input type="number" data-k="price" inputmode="numeric" value="' + (d.price || '') + '" placeholder="Giá">' +
+      '<div class="tools"><button class="icon" data-mv="-1" aria-label="Lên">↑</button><button class="icon" data-del aria-label="Xóa">✕</button></div>' +
+      '<div class="sub"><label class="switch"><input type="checkbox" data-k="active"' + (d.active ? ' checked' : '') + '> ' + (d.active ? 'Đang bán' : 'Tạm ngưng') + '</label>' +
+      (cats.length > 1 ? '<select class="move-cat" data-k="ci" aria-label="Đầu mục của món">' + catOptions(d.ci) + '</select>' : '') + '</div>' +
+      '<div class="name-warn"' + (nameLong(d.name) ? '' : ' hidden') + '>' + warnText(d.name) + '</div></div>';
+  }
   function drawDishes() {
-    $('dish-list').innerHTML = draft.length ? draft.map(function (d, i) {
-      return '<div class="dish" data-i="' + i + '">' +
-        '<input type="text" data-k="name" value="' + esc(d.name) + '" placeholder="Tên món" maxlength="50">' +
-        '<input type="number" data-k="price" inputmode="numeric" value="' + (d.price || '') + '" placeholder="Giá">' +
-        '<div class="tools"><button class="icon" data-mv="-1" aria-label="Lên">↑</button><button class="icon" data-del aria-label="Xóa">✕</button></div>' +
-        '<div class="sub"><label class="switch"><input type="checkbox" data-k="active"' + (d.active ? ' checked' : '') + '> ' + (d.active ? 'Đang bán' : 'Tạm ngưng') + '</label>' +
-        '<span class="muted">' + (d.price ? money(d.price) + ' ₫' : '') + '</span></div>' +
-        '<div class="name-warn"' + (nameLong(d.name) ? '' : ' hidden') + '>' + warnText(d.name) + '</div></div>';
-    }).join('') : '<p class="empty">Chưa có món nào.</p>';
+    $('dish-list').innerHTML = cats.map(function (c, ci) {
+      var rows = '', n = 0;
+      draft.forEach(function (d, i) { if (d.ci === ci) { rows += dishRow(d, i); n++; } });
+      return '<div class="cat-box" data-ci="' + ci + '"><div class="cat-head">' +
+        '<input type="text" data-cat="' + ci + '" value="' + esc(c) + '" placeholder="Tên đầu mục" maxlength="30" aria-label="Tên đầu mục">' +
+        '<span class="count">' + n + ' món</span>' +
+        '<button class="icon" data-cdel="' + ci + '" aria-label="Xoá đầu mục ' + esc(c) + '">✕</button></div>' +
+        (rows || '<p class="muted" style="margin:10px 2px">Chưa có món. Mục trống sẽ không hiện cho khách.</p>') +
+        '<button class="btn ghost add-in" data-addin="' + ci + '">+ Thêm món vào ' + esc(c || 'mục này') + '</button></div>';
+    }).join('');
     $('save-menu').disabled = !menuDirty;
   }
   var NAME_SOFT = 30;
@@ -504,32 +526,68 @@ tr.sel td{background:var(--soft);font-weight:700}
   function warnText(n) { return 'Tên hơi dài (' + String(n || '').trim().length + '/' + NAME_SOFT + ' ký tự), nên rút gọn để khách dễ đọc. Vẫn lưu được.'; }
   function dirtyMenu() { menuDirty = true; $('save-menu').disabled = false; }
   $('dish-list').addEventListener('input', function (e) {
+    if (e.target.hasAttribute('data-cat')) {
+      cats[Number(e.target.getAttribute('data-cat'))] = e.target.value;
+      var box = e.target.closest('.cat-box'); box.querySelector('.add-in').textContent = '+ Thêm món vào ' + (e.target.value.trim() || 'mục này');
+      dirtyMenu(); return;
+    }
     var row = e.target.closest('[data-i]'); if (!row) return;
     var d = draft[Number(row.getAttribute('data-i'))], key = e.target.getAttribute('data-k');
     if (key === 'name') { d.name = e.target.value; var w = row.querySelector('.name-warn'); w.hidden = !nameLong(d.name); w.textContent = warnText(d.name); }
     if (key === 'price') d.price = Number(e.target.value) || 0;
-    if (key === 'active') { d.active = e.target.checked; e.target.parentNode.lastChild.textContent = d.active ? ' Đang bán' : ' Tạm ngưng'; }
     dirtyMenu();
   });
-  $('dish-list').addEventListener('change', function (e) { if (e.target.getAttribute('data-k') === 'active') { var row = e.target.closest('[data-i]'); draft[Number(row.getAttribute('data-i'))].active = e.target.checked; drawDishes(); dirtyMenu(); } });
+  $('dish-list').addEventListener('change', function (e) {
+    var key = e.target.getAttribute('data-k'), row = e.target.closest('[data-i]');
+    if (e.target.hasAttribute('data-cat')) { drawDishes(); return; } // cập nhật tên mục trong các ô chọn
+    if (!row) return;
+    var d = draft[Number(row.getAttribute('data-i'))];
+    if (key === 'active') { d.active = e.target.checked; drawDishes(); dirtyMenu(); }
+    if (key === 'ci') {
+      d.ci = Number(e.target.value); draft.splice(draft.indexOf(d), 1); draft.push(d); // xuống cuối mục mới
+      drawDishes(); dirtyMenu(); toast('Đã chuyển "' + (d.name || 'món') + '" sang ' + cats[d.ci]);
+    }
+  });
   $('dish-list').addEventListener('click', function (e) {
+    var cdel = e.target.closest('[data-cdel]'), addin = e.target.closest('[data-addin]');
+    if (cdel) {
+      var ci = Number(cdel.getAttribute('data-cdel')), name = cats[ci] || 'mục này';
+      if (cats.length < 2) { toast('Cần giữ ít nhất 1 đầu mục.', true); return; }
+      var n = draft.filter(function (d) { return d.ci === ci; }).length, to = ci === 0 ? 1 : 0;
+      if (!confirm(n ? 'Xoá đầu mục "' + name + '"? ' + n + ' món trong mục sẽ chuyển sang "' + cats[to] + '".' : 'Xoá đầu mục "' + name + '"?')) return;
+      draft.forEach(function (d) { if (d.ci === ci) d.ci = to; });
+      draft.forEach(function (d) { if (d.ci > ci) d.ci--; });
+      cats.splice(ci, 1); drawDishes(); dirtyMenu(); return;
+    }
+    if (addin) {
+      var c2 = Number(addin.getAttribute('data-addin'));
+      draft.push({ name: '', price: 0, active: true, ci: c2 }); drawDishes(); dirtyMenu();
+      var box = $('dish-list').querySelector('.cat-box[data-ci="' + c2 + '"]'), ins = box.querySelectorAll('input[data-k=name]');
+      ins[ins.length - 1].focus(); return;
+    }
     var row = e.target.closest('[data-i]'); if (!row) return; var i = Number(row.getAttribute('data-i'));
     if (e.target.closest('[data-del]')) {
       if (!confirm('Xóa món "' + (draft[i].name || 'mới') + '"? (Muốn tạm ngưng thì gạt công tắc thay vì xóa.)')) return;
       draft.splice(i, 1); drawDishes(); dirtyMenu();
-    } else if (e.target.closest('[data-mv]') && i > 0) {
-      var t = draft[i]; draft[i] = draft[i - 1]; draft[i - 1] = t; drawDishes(); dirtyMenu();
+    } else if (e.target.closest('[data-mv]')) {
+      for (var j = i - 1; j >= 0; j--) if (draft[j].ci === draft[i].ci) { var t = draft[i]; draft[i] = draft[j]; draft[j] = t; drawDishes(); dirtyMenu(); break; }
     }
   });
-  $('add-dish').addEventListener('click', function () {
-    draft.push({ name: '', price: 0, active: true }); drawDishes(); dirtyMenu();
-    var inputs = $('dish-list').querySelectorAll('input[data-k=name]'); inputs[inputs.length - 1].focus();
+  $('add-cat').addEventListener('click', function () {
+    if (cats.length >= 12) { toast('Tối đa 12 đầu mục.', true); return; }
+    cats.push(''); drawDishes(); dirtyMenu();
+    var ins = $('dish-list').querySelectorAll('input[data-cat]'); ins[ins.length - 1].focus();
   });
   $('save-menu').addEventListener('click', function () {
     var bad = draft.filter(function (d) { return !d.name.trim() || !(d.price > 0); });
     if (bad.length) { toast('Mỗi món cần có tên và giá.', true); return; }
+    var names = cats.map(function (c) { return c.trim(); }), low = names.map(function (c) { return c.toLowerCase(); });
+    if (names.some(function (c) { return !c; })) { toast('Đặt tên cho đầu mục trước khi lưu.', true); return; }
+    if (low.some(function (c, k) { return low.indexOf(c) !== k; })) { toast('Có 2 đầu mục trùng tên.', true); return; }
+    var out = [];
+    names.forEach(function (c, ci) { draft.forEach(function (d) { if (d.ci === ci) out.push({ name: d.name, price: d.price, active: d.active, category: c }); }); });
     var btn = this; btn.disabled = true; btn.textContent = 'Đang lưu…';
-    call('adminSaveMenu', [draft], function (snap) {
+    call('adminSaveMenu', [out, names], function (snap) {
       menuDirty = false; btn.textContent = 'Lưu thực đơn'; apply(snap);
       toast(snap.status.menuReady ? 'Đã lưu. Khách thấy giá mới ngay.' : 'Đã lưu. Nhớ bấm "Mở cho khách".');
     }, function () { btn.disabled = false; btn.textContent = 'Lưu thực đơn'; });

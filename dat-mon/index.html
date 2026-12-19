@@ -51,6 +51,8 @@ button,input,select{font:inherit}
 .note-count.full{color:var(--warn);font-weight:600}
 .dish-note:focus{border-color:var(--accent);outline:none}
 .dish-info{flex:1 1 0;min-width:0}
+.cat-title{font-size:15px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--accent-dark);margin:18px 2px 8px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+.cat-title:first-child{margin-top:4px}
 .dish label{display:block;font-weight:700;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
 .dish-price{display:block;color:var(--accent-dark);font-weight:600;font-size:15px;margin-top:2px}
 .stepper{display:flex;align-items:center;gap:6px;flex:none}
@@ -226,9 +228,12 @@ var API = "https://script.google.com/macros/s/AKfycbxoxlSecWXUB_m_GK-qTpqtfHPzQA
   function renderMenu(next, keep, keepNote) {
     keepNote = keepNote || {};
     menu = next;
+    var lastCat = null, multi = (next.dishes || []).some(function (d) { return d.category && d.category !== next.dishes[0].category; });
     dishesBox.innerHTML = next.dishes.map(function (d, i) {
       var name = escapeHtml(d.name);
-      return '<div class="dish" data-index="' + i + '"><div class="dish-info"><label for="quantity-' + i + '">' + name + '</label>' +
+      var head = '';
+      if (multi && d.category !== lastCat) { lastCat = d.category; head = '<h3 class="cat-title">' + escapeHtml(d.category || '') + '</h3>'; }
+      return head + '<div class="dish" data-index="' + i + '"><div class="dish-info"><label for="quantity-' + i + '">' + name + '</label>' +
         '<span class="dish-price">' + money(d.price) + ' / phần</span></div><div class="stepper">' +
         '<button type="button" class="minus" aria-label="Bớt một phần ' + name + '">−</button>' +
         '<input id="quantity-' + i + '" type="number" inputmode="numeric" min="0" max="' + MAX_QTY + '" step="1" value="' + (keep[d.name] || 0) + '">' +
