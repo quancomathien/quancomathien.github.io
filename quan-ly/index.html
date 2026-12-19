@@ -45,15 +45,17 @@ h2{font-size:17px;margin:4px 2px 10px;font-weight:800}
 .stat span{font-size:11px;color:var(--muted)}
 .cook{display:flex;flex-wrap:wrap;gap:6px}
 .cook span{background:var(--soft);color:var(--accent-dark);border-radius:10px;padding:6px 10px;font-weight:700;font-size:14px}
-.order{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
-.order.done{background:#e9f8ef;border:2px solid #34a865}
+.order{background:#fff;border:1.5px solid #d8c9bb;border-left:6px solid var(--accent);border-radius:16px;padding:12px 14px;margin-bottom:16px;box-shadow:0 2px 8px rgba(60,30,10,.08)}
+.order.done{background:#e9f8ef;border:1.5px solid #34a865;border-left:6px solid #15803d}
 .badge{display:inline-flex;align-items:center;gap:4px;background:var(--ok);color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:2px}
 .order .inote{display:inline-block;margin-left:6px;background:#fff3e8;color:#c2410c;border-radius:8px;padding:1px 8px;font-size:13px;font-weight:700}
 .stats.two-col{grid-template-columns:1fr 1fr}
 .stat.big{grid-column:1/-1;background:var(--soft);border-color:#f6c9a6}
 .stat.big b{font-size:26px;color:var(--accent-dark)}
 .stat.big span{font-size:13px;font-weight:700;color:var(--accent-dark)}
-.order .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.order .top{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-bottom:8px;margin-bottom:4px;border-bottom:1px dashed #e2d6ca}
+.order .num{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:1px 8px;margin-right:8px;font-size:14px;font-weight:800;vertical-align:2px}
+.order.done .num{background:#15803d}
 .order .name{font-weight:800;font-size:16px}
 .order .id{color:var(--muted);font-size:12px}
 .order .dishes{margin:6px 0;font-weight:600;line-height:1.7}
@@ -413,7 +415,7 @@ tr.sel td{background:var(--soft);font-weight:700}
       var phone = esc(o.contact);
       var done = o.paid && o.delivered;
       return '<div class="order' + (done ? ' done' : '') + '" data-id="' + esc(o.id) + '">' +
-        '<div class="top"><span class="name">' + esc(o.customer) + (done ? '<span class="badge">✓ Hoàn thành</span>' : '') + '</span><span class="id">' + esc(o.id) + (o.sentAt ? ' · ' + esc(o.sentAt) : '') + '</span></div>' +
+        '<div class="top"><span class="name"><span class="num">#' + esc(String(o.id).split('-').pop()) + '</span>' + esc(o.customer) + (done ? '<span class="badge">✓ Hoàn thành</span>' : '') + '</span><span class="id">' + esc(o.id) + (o.sentAt ? ' · ' + esc(o.sentAt) : '') + '</span></div>' +
         '<div class="dishes">' + dishHtml(o.dishes) + '</div>' +
         (o.note ? '<div class="note"><b class="note-t">📝 Ghi chú</b>' + esc(o.note) + '</div>' : '') +
         '<div class="row"><span class="grow money">' + money(o.total) + ' ₫ · ' + esc(o.method) + '</span></div>' +
