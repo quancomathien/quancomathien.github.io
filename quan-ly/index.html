@@ -272,7 +272,7 @@ tr.sel td{background:var(--soft);font-weight:700}
     return rows.map(function (r) {
       var left = esc(r.main) + (r.note ? '<span class="inote">' + esc(r.note) + '</span>' : '');
       if (!show) return '<div class="dl"><span>' + left + '</span></div>';
-      var right = r.qty > 1 ? money(r.unit) + ' × ' + r.qty + ' = <b>' + money(r.unit * r.qty) + ' ₫</b>' : '<b>' + money(r.unit) + ' ₫</b>';
+      var right = '<b>' + money(r.unit) + ' ₫</b>';
       return '<div class="dl"><span>' + left + '</span><span class="dp">' + right + '</span></div>';
     }).join('');
   }
