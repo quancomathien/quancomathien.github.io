@@ -120,6 +120,7 @@ tr.sel td{background:var(--soft);font-weight:700}
 .order .dl{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .order .dl .dp{flex:none;text-align:right;font-weight:500;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .order .dl .dp b{color:var(--ink);font-weight:700}
+.order .addr{background:#eef6ff;color:#1e3a5f;border-radius:10px;padding:7px 10px;font-size:14px;margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -275,6 +276,14 @@ tr.sel td{background:var(--soft);font-weight:700}
       var right = '<b>' + money(r.unit) + ' ₫</b>';
       return '<div class="dl"><span>' + left + '</span><span class="dp">' + right + '</span></div>';
     }).join('');
+  }
+  // Ghi chú đơn dạng "📍 địa chỉ — ghi chú" (đơn mới) hoặc chữ tự do (đơn cũ).
+  function noteHtml(note) {
+    note = String(note || ''); if (!note) return '';
+    var addr = '', rest = note;
+    if (note.indexOf('📍 ') === 0) { var i = note.indexOf(' · Ghi chú: '); addr = i < 0 ? note.slice(3) : note.slice(3, i); rest = i < 0 ? '' : note.slice(i + 12); }
+    return (addr ? '<div class="addr">📍 <b>' + esc(addr) + '</b></div>' : '') +
+      (rest ? '<div class="note"><b class="note-t">📝 Ghi chú</b>' + esc(rest) + '</div>' : '');
   }
   function toast(msg, err) {
     var t = $('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.hidden = false;
@@ -443,7 +452,7 @@ tr.sel td{background:var(--soft);font-weight:700}
       return '<div class="order' + (done ? ' done' : '') + '" data-id="' + esc(o.id) + '">' +
         '<div class="top"><span class="name"><span class="num">#' + esc(String(o.id).split('-').pop()) + '</span>' + esc(o.customer) + (done ? '<span class="badge">✓ Hoàn thành</span>' : '') + '</span><span class="id">' + esc(o.id) + (o.sentAt ? ' · ' + esc(o.sentAt) : '') + '</span></div>' +
         '<div class="dishes">' + dishHtml(o.dishes, o.total) + '</div>' +
-        (o.note ? '<div class="note"><b class="note-t">📝 Ghi chú</b>' + esc(o.note) + '</div>' : '') +
+        noteHtml(o.note) +
         '<div class="row"><span class="grow money">' + money(o.total) + ' ₫ · ' + esc(o.method) + '</span></div>' +
         (o.contact ? '<div class="links" style="margin-top:6px"><a href="tel:' + phone + '">📞 ' + phone + '</a><a href="https://zalo.me/' + phone + '" target="_blank" rel="noopener">Zalo</a></div>' : '') +
         '<div class="flags"><button class="flag" data-flag="paid" aria-pressed="' + o.paid + '">' + (o.paid ? '✓ Đã thu' : 'Chưa thu') + '</button>' +

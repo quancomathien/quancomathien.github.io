@@ -111,7 +111,8 @@ input:focus-visible,button:focus-visible{outline:3px solid #fdba74;outline-offse
     <h2><span>2</span>Thông tin nhận cơm</h2>
     <label class="field">Tên của bạn<input name="customer" maxlength="50" autocomplete="name" placeholder="Ví dụ: Chị Hương" required></label>
     <label class="field">Số điện thoại<input name="contact" type="tel" maxlength="15" inputmode="tel" autocomplete="tel" placeholder="0901234567" required></label>
-    <label class="field">Nơi giao / ghi chú<input name="note" maxlength="150" placeholder="Địa chỉ, ít cơm, thêm canh…"></label>
+    <label class="field">Địa chỉ giao hàng<input name="address" maxlength="120" autocomplete="street-address" placeholder="Số nhà, đường, phường… (hoặc: lấy tại quán)" required></label>
+    <label class="field">Ghi chú<input name="note" maxlength="120" placeholder="Ít cơm, thêm canh, gọi trước khi giao…"></label>
   </section>
 
   <section class="step">
@@ -293,11 +294,13 @@ var API = "https://script.google.com/macros/s/AKfycbxoxlSecWXUB_m_GK-qTpqtfHPzQA
     if (!customer) { showError('Nhập tên khách.'); form.elements.customer.focus(); return; }
     var phone = normalizePhone(fd.get('contact'));
     if (!phone) { showError('Nhập số điện thoại 10 số để quán liên hệ (ví dụ 0901234567).'); form.elements.contact.focus(); return; }
+    var address = String(fd.get('address') || '').replace(/\s+/g, ' ').trim();
+    if (!address) { showError('Nhập địa chỉ giao hàng (hoặc ghi "lấy tại quán").'); form.elements.address.focus(); return; }
     if (!fd.get('method')) { showError('Chọn Tiền mặt hoặc Chuyển khoản.'); return; }
 
     var payload = {
       requestId: requestId, deliveryDate: menu.deliveryDate, customer: customer, contact: phone,
-      note: String(fd.get('note') || ''), method: String(fd.get('method')), items: items
+      note: '📍 ' + address + (String(fd.get('note') || '').trim() ? ' · Ghi chú: ' + String(fd.get('note')).trim() : ''), method: String(fd.get('method')), items: items
     };
     setSending(true);
     api({ action: 'order', order: payload })
