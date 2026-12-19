@@ -112,6 +112,7 @@ tr.sel td{background:var(--soft);font-weight:700}
 .who{margin-top:4px;font-size:12px;color:rgba(255,255,255,.9)}
 .who button{border:0;background:none;color:#fff;text-decoration:underline;font-weight:600;font-size:12px;padding:0 0 0 6px;cursor:pointer}
 .note-t{display:block;margin-bottom:2px;font-size:12px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#a16207}
+#tab-orders.busy .order,#tab-orders.busy .empty{opacity:.35;transition:opacity .15s}
 </style>
 </head>
 <body>
@@ -320,15 +321,39 @@ tr.sel td{background:var(--soft);font-weight:700}
   function keyOf(iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 
   /* ---------- tải dữ liệu ---------- */
+  /* Lưu sẵn dữ liệu từng ngày: bấm Hôm nay / Ngày mai hiện ngay, rồi làm mới ngầm. */
+  var cache = {}, want = null;
   function load(d, quiet) {
-    call('adminLoad', [d || day], function (snap) { apply(snap); if (!quiet) $('loading').hidden = true; }, function (e) {
-      $('loading').hidden = true;
+    var target = d || day;
+    want = target;
+    if (target && cache[target] && S && target !== S.day) { apply(cache[target]); quiet = true; }
+    else if (target && S && target !== S.day) { busyDay(target); }
+    call('adminLoad', [target], function (snap) {
+      cache[snap.day] = snap;
+      if (!target || want === target || want === snap.day) { apply(snap); if (!quiet) $('loading').hidden = true; }
+      if (!prefetched) { prefetched = true; prefetch(); }
+    }, function (e) {
+      $('loading').hidden = true; $('tab-orders').classList.remove('busy');
       if (!S) { $('fatal').hidden = false; $('fatal').textContent = (e && e.message) || 'Không tải được dữ liệu.'; }
     });
   }
+  var prefetched = false;
+  function prefetch() {
+    if (!S) return;
+    [S.today, S.tomorrow].forEach(function (k) {
+      if (k === S.day) return;
+      call('adminLoad', [k], function (snap) { cache[snap.day] = snap; }, function () {});
+    });
+  }
+  function busyDay(target) {
+    var chips = $('day-chips').querySelectorAll('[data-day]');
+    Array.prototype.forEach.call(chips, function (c) { c.setAttribute('aria-pressed', String(S[c.getAttribute('data-day')] === target)); });
+    $('tab-orders').classList.add('busy');
+  }
+
 
   function apply(snap) {
-    S = snap; day = snap.day;
+    S = snap; day = snap.day; $('tab-orders').classList.remove('busy');
     $('tabs').hidden = false; $('loading').hidden = true;
     $('shop').textContent = snap.settings.shopName;
     var st = snap.status;
@@ -522,7 +547,7 @@ tr.sel td{background:var(--soft);font-weight:700}
 
   // Tự làm mới mỗi 60 giây khi đang mở app, để thấy đơn mới.
   setInterval(function () { if (!document.hidden && S && !menuDirty && !settingsDirty) load(day, true); }, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && S) load(day, true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S) { load(day, true); prefetch(); } });
 
   if (code) { showWho(); load(null); } else needLogin('');
 })();

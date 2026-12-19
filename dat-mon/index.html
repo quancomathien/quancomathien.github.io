@@ -46,6 +46,9 @@ button,input,select{font:inherit}
 .dish{flex-wrap:wrap}
 .dish-note{display:none;flex-basis:100%;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;background:#fff;color:var(--ink)}
 .dish.picked .dish-note{display:block}
+.note-count{display:none;flex-basis:100%;margin-top:-4px;text-align:right;font-size:12px;color:var(--muted)}
+.dish.picked .note-count{display:block}
+.note-count.full{color:var(--warn);font-weight:600}
 .dish-note:focus{border-color:var(--accent);outline:none}
 .dish label{display:block;font-weight:700;font-size:17px}
 .dish-price{display:block;color:var(--accent-dark);font-weight:600;font-size:15px;margin-top:2px}
@@ -198,6 +201,8 @@ var API = "https://script.google.com/macros/s/AKfycbxoxlSecWXUB_m_GK-qTpqtfHPzQA
       r.minus.disabled = q <= 0;
       r.plus.disabled = q >= MAX_QTY;
       r.el.classList.toggle('picked', quantityOf(r.input) > 0);
+      var cnt = r.el.querySelector('.note-count');
+      if (cnt && r.note) { var n = r.note.value.length; cnt.textContent = n + '/100'; cnt.classList.toggle('full', n >= 90); }
     });
   }
 
@@ -226,7 +231,7 @@ var API = "https://script.google.com/macros/s/AKfycbxoxlSecWXUB_m_GK-qTpqtfHPzQA
         '<button type="button" class="minus" aria-label="Bớt một phần ' + name + '">−</button>' +
         '<input id="quantity-' + i + '" type="number" inputmode="numeric" min="0" max="' + MAX_QTY + '" step="1" value="' + (keep[d.name] || 0) + '">' +
         '<button type="button" class="plus" aria-label="Thêm một phần ' + name + '">+</button></div>' +
-        '<input class="dish-note" type="text" maxlength="60" placeholder="Ghi chú món này (vd: không hành, ít cơm)" aria-label="Ghi chú cho ' + name + '" value="' + escapeHtml(keepNote[d.name] || '') + '"></div>';
+        '<input class="dish-note" type="text" maxlength="100" placeholder="Ghi chú món này (vd: không hành, ít cơm)" aria-label="Ghi chú cho ' + name + '" value="' + escapeHtml(keepNote[d.name] || '') + '"><span class="note-count" aria-live="polite"></span></div>';
     }).join('');
     applyShopInfo();
     updateCart();
