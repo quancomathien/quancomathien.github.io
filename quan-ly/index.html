@@ -72,6 +72,8 @@ h2{font-size:17px;margin:4px 2px 10px;font-weight:800}
 .btn.ok{background:var(--ok)}
 .btn:disabled{opacity:.5}
 .ready{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;margin-bottom:12px;border:1.5px solid}
+.tgalert{background:var(--warn-soft);border:1.5px solid var(--warn);color:var(--warn);border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.4}
+.tgalert b{display:block;font-size:15px}
 .ready.on{background:var(--ok-soft);border-color:#9fdcb5;color:var(--ok)}
 .ready.off{background:var(--warn-soft);border-color:#f5c2bd;color:var(--warn)}
 .ready .grow b{display:block;font-size:15px}
@@ -151,6 +153,7 @@ tr.sel td{background:var(--soft);font-weight:700}
   <p class="empty" id="fatal" hidden></p>
 
   <!-- ĐƠN -->
+  <div id="tg-alert"></div>
   <section id="tab-orders" hidden>
     <div class="chips" id="day-chips">
       <button class="chip" data-day="today">Hôm nay</button>
@@ -404,12 +407,21 @@ tr.sel td{background:var(--soft);font-weight:700}
     $('shop').textContent = snap.settings.shopName;
     var st = snap.status;
     $('status').textContent = st.accepting ? '● Link đang mở · nhận đơn cho ' + st.deliveryLabel : '○ Link đang đóng · ' + (st.message || '');
+    renderTgAlert();
     renderReady();
     renderOrders();
     if (!menuDirty) renderMenu();
     renderMoney();
     if (!settingsDirty) renderSettings();
     showTab(tab);
+  }
+
+  function renderTgAlert() {
+    var a = S.tgAlert, el = $('tg-alert');
+    if (!a) { el.innerHTML = ''; return; }
+    var t = new Date(a.last), hh = ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+    el.innerHTML = '<div class="tgalert"><b>⚠️ Telegram không báo được đơn mới</b>' + esc(a.why || '') +
+      '. Đơn vẫn được lưu ở đây, hãy xem tab Đơn. Lỗi gần nhất lúc ' + hh + ' (' + a.count + ' lần). Báo anh Thông để sửa.</div>';
   }
 
   function renderReady() {
